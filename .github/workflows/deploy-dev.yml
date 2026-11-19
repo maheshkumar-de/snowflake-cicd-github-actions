@@ -58,6 +58,12 @@ jobs:
             --snowflake-authenticator "snowflake_jwt" \
             --snowflake-private-key-file "./rsa_key_ci_new.p8"
 
+      - name: Prepare DEV-only migration folder
+        run: |
+          mkdir -p .dev-deploy
+          cp migrations/*.sql .dev-deploy/
+          cp repeatable/*.sql .dev-deploy/
+
       - name: Deploy SQL changes to DEV
         run: |
           schemachange deploy \
@@ -69,6 +75,7 @@ jobs:
             --snowflake-schema "CICD_SCHEMA" \
             --snowflake-authenticator "snowflake_jwt" \
             --snowflake-private-key-file "./rsa_key_ci_new.p8" \
+            --root-folder ".dev-deploy" \
             -c "CICD_DEV_DB.CICD_SCHEMA.SCHEMACHANGE_CHANGE_HISTORY"
 
       - name: Remove private key
