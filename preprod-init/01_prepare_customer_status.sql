@@ -1,0 +1,3 @@
+-- DEPRECATED: not used by the PRE-PROD workflow.
+-- PRE-PROD uses the versioned SQL files in preprod-migrations/.
+-- This file contains no executable statements.

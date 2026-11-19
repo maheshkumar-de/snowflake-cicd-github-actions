@@ -47,6 +47,25 @@ jobs:
             --snowflake-authenticator "snowflake_jwt" \
             --snowflake-private-key-file "./rsa_key_ci_new.p8"
 
+      - name: Deploy PRE-PROD migrations
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ vars.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_ROLE: ${{ vars.SNOWFLAKE_ROLE }}
+          SNOWFLAKE_WAREHOUSE: ${{ vars.SNOWFLAKE_WAREHOUSE }}
+        run: |
+          schemachange deploy \
+            --snowflake-account "$SNOWFLAKE_ACCOUNT" \
+            --snowflake-user "$SNOWFLAKE_USER" \
+            --snowflake-role "$SNOWFLAKE_ROLE" \
+            --snowflake-warehouse "$SNOWFLAKE_WAREHOUSE" \
+            --snowflake-database "CICD_PRE_PROD_DB" \
+            --snowflake-schema "CICD_SCHEMA" \
+            --snowflake-authenticator "snowflake_jwt" \
+            --snowflake-private-key-file "./rsa_key_ci_new.p8" \
+            --root-folder "preprod-migrations" \
+            -c "CICD_PRE_PROD_DB.CICD_SCHEMA.SCHEMACHANGE_CHANGE_HISTORY"
+
       - name: Remove private key
         if: always()
         run: rm -f rsa_key_ci_new.p8
