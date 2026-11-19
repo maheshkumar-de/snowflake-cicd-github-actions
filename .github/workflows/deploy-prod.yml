@@ -21,7 +21,7 @@ jobs:
       - name: Prepare PROD promotion folder
         run: |
           mkdir -p .prod-deploy
-          cp prod-migrations/V00[1-3]__*.sql .prod-deploy/
+          cp preprod-migrations/V00[1-3]__*.sql .prod-deploy/
           for file in migrations/V*.sql; do
             [ -f "$file" ] || continue
             version="${file##*/V}"
