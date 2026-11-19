@@ -1,4 +1,6 @@
--- V002: Add customer status to the existing CUSTOMERS table.
--- This migration is intended for the Snowflake DEV CI/CD validation.
-ALTER TABLE CUSTOMERS
-    ADD COLUMN IF NOT EXISTS CUSTOMER_STATUS VARCHAR(20) DEFAULT 'ACTIVE';
+-- V002: Validate the existing CUSTOMER_STATUS column.
+-- Column was previously added manually in Snowflake DEV.
+
+SELECT CUSTOMER_STATUS
+FROM CICD_DEV_DB.CICD_SCHEMA.CUSTOMERS
+LIMIT 1;
