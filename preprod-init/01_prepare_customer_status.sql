@@ -1,0 +1,2 @@
+-- PRE-PROD initialization script placeholder.
+-- No SQL statements yet. Review initialization and migration ordering before deployment.
