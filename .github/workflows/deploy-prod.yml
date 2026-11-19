@@ -1,0 +1,89 @@
+name: Snowflake PROD Deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-prod:
+    name: Verify Snowflake PROD
+    runs-on: ubuntu-latest
+    environment: PROD
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Prepare PROD promotion folder
+        run: |
+          mkdir -p .prod-deploy
+          cp prod-migrations/V00[1-3]__*.sql .prod-deploy/
+          for file in migrations/V*.sql; do
+            [ -f "$file" ] || continue
+            version="${file##*/V}"
+            version="${version%%__*}"
+            if [ "$((10#$version))" -ge 4 ]; then
+              cp "$file" .prod-deploy/
+            fi
+          done
+          cp repeatable/R__*.sql .prod-deploy/
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install schemachange
+        run: pip install schemachange==4.4.0
+
+      - name: Prepare Snowflake private key
+        env:
+          SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+        run: |
+          printf '%s' "$SNOWFLAKE_PRIVATE_KEY" > rsa_key_ci_new.p8
+          chmod 600 rsa_key_ci_new.p8
+
+      - name: Verify PROD connection
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ vars.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_ROLE: ${{ vars.SNOWFLAKE_ROLE }}
+          SNOWFLAKE_WAREHOUSE: ${{ vars.SNOWFLAKE_WAREHOUSE }}
+        run: |
+          schemachange verify \
+            --snowflake-account "$SNOWFLAKE_ACCOUNT" \
+            --snowflake-user "$SNOWFLAKE_USER" \
+            --snowflake-role "$SNOWFLAKE_ROLE" \
+            --snowflake-warehouse "$SNOWFLAKE_WAREHOUSE" \
+            --snowflake-database "CICD_PROD_DB" \
+            --snowflake-schema "CICD_SCHEMA" \
+            --snowflake-authenticator "snowflake_jwt" \
+            --snowflake-private-key-file "./rsa_key_ci_new.p8"
+
+      - name: Deploy PROD migrations
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ vars.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_ROLE: ${{ vars.SNOWFLAKE_ROLE }}
+          SNOWFLAKE_WAREHOUSE: ${{ vars.SNOWFLAKE_WAREHOUSE }}
+        run: |
+          schemachange deploy \
+            --snowflake-account "$SNOWFLAKE_ACCOUNT" \
+            --snowflake-user "$SNOWFLAKE_USER" \
+            --snowflake-role "$SNOWFLAKE_ROLE" \
+            --snowflake-warehouse "$SNOWFLAKE_WAREHOUSE" \
+            --snowflake-database "CICD_PROD_DB" \
+            --snowflake-schema "CICD_SCHEMA" \
+            --snowflake-authenticator "snowflake_jwt" \
+            --snowflake-private-key-file "./rsa_key_ci_new.p8" \
+            --root-folder ".prod-deploy" \
+            --create-change-history-table \
+            -c "CICD_PROD_DB.CICD_SCHEMA.SCHEMACHANGE_CHANGE_HISTORY"
+
+      - name: Remove private key
+        if: always()
+        run: rm -f rsa_key_ci_new.p8
