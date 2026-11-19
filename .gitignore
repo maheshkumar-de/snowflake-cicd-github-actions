@@ -1,0 +1,10 @@
+# Python virtual environment
+.venv/
+
+# Snowflake RSA keys
+rsa_key.p8
+rsa_key.pub
+# Snowflake CI/CD RSA keys
+rsa_*.pem
+rsa_*.p8
+rsa_*.pub
