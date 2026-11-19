@@ -64,6 +64,7 @@ jobs:
             --snowflake-authenticator "snowflake_jwt" \
             --snowflake-private-key-file "./rsa_key_ci_new.p8" \
             --root-folder "preprod-migrations" \
+            --create-change-history-table \
             -c "CICD_PRE_PROD_DB.CICD_SCHEMA.SCHEMACHANGE_CHANGE_HISTORY"
 
       - name: Remove private key
