@@ -1,0 +1,8 @@
+-- V006: Populate sample phone numbers
+
+UPDATE CUSTOMERS
+SET CUSTOMER_PHONE =
+    '9' || LPAD(CUSTOMER_ID::VARCHAR, 9, '0')
+WHERE CUSTOMER_PHONE IS NULL;
+
+
